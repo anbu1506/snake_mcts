@@ -27,6 +27,9 @@ except ImportError:
 
 spaces = gym.spaces
 OBSERVATION_ENCODING = "head_body_neck_to_tail_v1"
+HEAD_COLOR = (255, 70, 70)
+BODY_COLOR = (70, 230, 110)
+FOOD_COLOR = (70, 150, 255)
 
 
 class SnakeEnv(gym.Env):
@@ -60,7 +63,7 @@ class SnakeEnv(gym.Env):
 			dtype=np.float32,
 		)
 
-		self.max_steps_without_food = 1000
+		self.max_steps_without_food = 200
 		self.steps_since_food = 0
 		self._rng = random.Random()
 		self._pygame_inited = False
@@ -205,9 +208,13 @@ class SnakeEnv(gym.Env):
 				image[
 					fy * self.cell_size : (fy + 1) * self.cell_size,
 					fx * self.cell_size : (fx + 1) * self.cell_size,
-				] = (200, 0, 0)
+				] = FOOD_COLOR
 			for index, (sx, sy) in enumerate(self.snake):
-				color = (0, 150, 0) if index == 0 else (0, 200, 0)
+				if index == 0:
+					color = HEAD_COLOR
+				else:
+					intensity = (len(self.snake) - index) / (len(self.snake) - 1)
+					color = tuple(int(channel * intensity) for channel in BODY_COLOR)
 				image[
 					sy * self.cell_size : (sy + 1) * self.cell_size,
 					sx * self.cell_size : (sx + 1) * self.cell_size,
@@ -223,7 +230,7 @@ class SnakeEnv(gym.Env):
 			fx, fy = self.food
 			pygame.draw.rect(
 				self._surface,
-				(200, 0, 0),
+				FOOD_COLOR,
 				pygame.Rect(
 					fx * self.cell_size,
 					fy * self.cell_size,
@@ -232,7 +239,11 @@ class SnakeEnv(gym.Env):
 				),
 			)
 		for index, (sx, sy) in enumerate(self.snake):
-			color = (0, 150, 0) if index == 0 else (0, 200, 0)
+			if index == 0:
+				color = HEAD_COLOR
+			else:
+				intensity = (len(self.snake) - index) / (len(self.snake) - 1)
+				color = tuple(int(channel * intensity) for channel in BODY_COLOR)
 			pygame.draw.rect(
 				self._surface,
 				color,
