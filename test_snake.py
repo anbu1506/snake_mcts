@@ -146,6 +146,8 @@ def main():
 
     agent, grid_size, frame_stack_size = load_agent(args.checkpoint, GRID_SIZE)
     grid_size = tuple(grid_size)
+    seed_rng = np.random.default_rng(args.seed)
+    paired_seed = int(seed_rng.integers(0, 2**32, dtype=np.uint64))
 
     pygame.init()
     pygame.display.set_caption(
@@ -161,8 +163,8 @@ def main():
     clock = pygame.time.Clock()
 
     games = [
-        Game(agent, grid_size, frame_stack_size, deterministic=True, seed=args.seed),
-        Game(agent, grid_size, frame_stack_size, deterministic=False, seed=args.seed),
+        Game(agent, grid_size, frame_stack_size, deterministic=True, seed=paired_seed),
+        Game(agent, grid_size, frame_stack_size, deterministic=False, seed=paired_seed),
     ]
     titles = ("Deterministic (argmax)", "Stochastic (sampled)")
     show_policy_input = True
@@ -177,8 +179,9 @@ def main():
                 if event.key in (pygame.K_ESCAPE, pygame.K_q):
                     running = False
                 elif event.key == pygame.K_r:
+                    paired_seed = int(seed_rng.integers(0, 2**32, dtype=np.uint64))
                     for game in games:
-                        game.reset()
+                        game.reset(seed=paired_seed)
                 elif event.key == pygame.K_v:
                     show_policy_input = not show_policy_input
                 elif event.key == pygame.K_f and frame_stack_size > 1:

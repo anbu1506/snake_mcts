@@ -21,9 +21,9 @@ GAE_LAMBDA = 0.95
 ENTROPY_COEF = 0.03
 MAX_GRAD_NORM = 0.5
 CLIP_COEF = 0.2
-FRAME_STACK_SIZE = 4
+FRAME_STACK_SIZE = 1
 GRID_SIZE = (20, 20)
-CHECKPOINT_PATH = Path("snake_ppo_shade.pth")
+CHECKPOINT_PATH = Path("snake_ppo_shade_arch.pth")
 
 
 class FrameStack:
@@ -62,41 +62,38 @@ class FrameStack:
 
 
 class ActorCritic(nn.Module):
-    """Shared convolutional policy and value network for grid observations."""
+    """Actor-critic for a 20x20 grid observation."""
 
     def __init__(self, num_actions, in_channels):
         super().__init__()
         self.backbone = nn.Sequential(
-            nn.Conv2d(in_channels, 32, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(64, 64, kernel_size=3, stride=2, padding=1),
-            nn.ReLU(),
-            nn.AdaptiveAvgPool2d((4, 4)),
+            self._init(nn.Conv2d(in_channels, 32, 3, padding=1)), nn.ReLU(),  # 20x20
+            self._init(nn.Conv2d(32, 64, 3, padding=1)), nn.ReLU(),           # 20x20
+            self._init(nn.Conv2d(64, 64, 3, stride=2, padding=1)), nn.ReLU(), # 10x10
+            self._init(nn.Conv2d(64, 64, 3, padding=1)), nn.ReLU(),           # 10x10
+            self._init(nn.Conv2d(64, 32, 1)), nn.ReLU(),                      # fewer channels
             nn.Flatten(),
-            nn.Linear(64 * 4 * 4, 512),
-            nn.ReLU(),
+            self._init(nn.Linear(32 * 10 * 10, 512)), nn.ReLU(),
         )
-        self.actor = nn.Linear(512, num_actions)
-        self.critic = nn.Linear(512, 1)
+        self.actor = self._init(nn.Linear(512, num_actions), gain=0.01)
+        self.critic = self._init(nn.Linear(512, 1), gain=1.0)
+
+    @staticmethod
+    def _init(layer, gain=2 ** 0.5):
+        nn.init.orthogonal_(layer.weight, gain)
+        nn.init.zeros_(layer.bias)
+        return layer
 
     def get_value(self, observations):
         return self.critic(self.backbone(observations.float()))
 
     def get_action_and_value(self, observations, action=None):
         features = self.backbone(observations.float())
-        distribution = torch.distributions.Categorical(
-            logits=self.actor(features)
-        )
+        distribution = torch.distributions.Categorical(logits=self.actor(features))
         if action is None:
             action = distribution.sample()
-        return (
-            action,
-            distribution.log_prob(action),
-            distribution.entropy(),
-            self.critic(features),
-        )
+        return (action, distribution.log_prob(action),
+                distribution.entropy(), self.critic(features))
 
 
 def _as_tensor(observation):

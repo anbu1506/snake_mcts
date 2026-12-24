@@ -91,7 +91,7 @@ class SnakeEnv(gym.Env):
 
 	def _spawn_food(self):
 		"""Place food away from the edge when possible, without retry loops."""
-		margin = 4
+		margin = 0
 		xs = range(margin, self.grid_width - margin)
 		ys = range(margin, self.grid_height - margin)
 		candidates = [(x, y) for x in xs for y in ys]
