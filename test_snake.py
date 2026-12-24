@@ -34,9 +34,9 @@ HEADER = 82
 BACKGROUND = (18, 22, 30)
 TEXT_COLOR = (230, 235, 245)
 POLICY_CHANNEL_COLORS = (
-    (80, 190, 255),  # head
-    (80, 230, 110),  # body
-    (255, 90, 90),  # food
+    (255, 70, 70),  # head
+    (70, 230, 110),  # body
+    (70, 150, 255),  # food
 )
 
 
@@ -165,7 +165,7 @@ def main():
         Game(agent, grid_size, frame_stack_size, deterministic=False, seed=args.seed),
     ]
     titles = ("Deterministic (argmax)", "Stochastic (sampled)")
-    show_policy_input = False
+    show_policy_input = True
     policy_frame_index = frame_stack_size - 1
 
     running = True

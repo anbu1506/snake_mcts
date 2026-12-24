@@ -23,7 +23,7 @@ MAX_GRAD_NORM = 0.5
 CLIP_COEF = 0.2
 FRAME_STACK_SIZE = 4
 GRID_SIZE = (20, 20)
-CHECKPOINT_PATH = Path("snake_ppo.pth")
+CHECKPOINT_PATH = Path("snake_ppo_shade.pth")
 
 
 class FrameStack:
