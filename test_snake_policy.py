@@ -6,12 +6,11 @@ Escape/Q to quit.
 
 import argparse
 import sys
-import warnings
 
 import numpy as np
 import torch
 
-from snake import OBSERVATION_ENCODING, SnakeEnv
+from snake import SnakeEnv
 from train_snake import (
     CHECKPOINT_PATH,
     DEVICE,
@@ -113,23 +112,15 @@ class Game:
         channels = self.observation[
             ..., frame_index * 3 : (frame_index + 1) * 3
         ].transpose(1, 0, 2)
-        body_color = np.asarray(POLICY_CHANNEL_COLORS[1], dtype=np.float32)
-        image = (channels[:, :, 1, None] * body_color).astype(np.uint8)
-        image[channels[:, :, 0] > 0] = POLICY_CHANNEL_COLORS[0]
-        image[channels[:, :, 2] > 0] = POLICY_CHANNEL_COLORS[2]
+        image = np.zeros((*channels.shape[:2], 3), dtype=np.uint8)
+        for channel_index, color in enumerate(POLICY_CHANNEL_COLORS):
+            image[channels[:, :, channel_index] > 0] = color
         image = np.repeat(np.repeat(image, CELL_SIZE, axis=0), CELL_SIZE, axis=1)
         return image.swapaxes(0, 1)
 
 
 def load_agent(path, grid_size):
     checkpoint = torch.load(path, map_location=DEVICE)
-    if checkpoint.get("observation_encoding") != OBSERVATION_ENCODING:
-        warnings.warn(
-            "This checkpoint was not marked as trained with the current "
-            "neck-to-tail body encoding; retrain it for best results.",
-            RuntimeWarning,
-            stacklevel=2,
-        )
     frame_stack = checkpoint.get("frame_stack_size", FRAME_STACK_SIZE)
     agent = ActorCritic(num_actions=4, in_channels=3 * frame_stack).to(DEVICE)
     agent.load_state_dict(checkpoint["model_state_dict"])
@@ -205,7 +196,7 @@ def main():
                 frame_label = f"frame {policy_frame_index + 1}/{frame_stack_size}"
                 view = game.policy_frame(policy_frame_index)
                 view_label = (
-                    f"Policy channels: {frame_label} | head / body gradient / food"
+                    f"Policy channels: {frame_label} | head / body / food"
                 )
             else:
                 view = game.frame()

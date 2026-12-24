@@ -1,8 +1,7 @@
 """Standalone Gym-compatible Snake environment.
 
-The observation is a ``float32`` array in [0, 1] with shape
-``(width, height, 3)``: channel 0 marks the head, channel 1 encodes body
-segments from neck (1.0) down to tail, and channel 2 marks the food.
+The observation is a binary ``uint8`` array with shape ``(width, height, 3)``:
+channel 0 is the head, channel 1 is the body, and channel 2 is the food.
 Actions are ``0=up``, ``1=down``, ``2=left``, and ``3=right``.
 """
 
@@ -26,7 +25,6 @@ except ImportError:
 		) from exc
 
 spaces = gym.spaces
-OBSERVATION_ENCODING = "head_body_neck_to_tail_v1"
 
 
 class SnakeEnv(gym.Env):
@@ -57,7 +55,7 @@ class SnakeEnv(gym.Env):
 			low=0,
 			high=1,
 			shape=(self.grid_width, self.grid_height, 3),
-			dtype=np.float32,
+			dtype=np.uint8,
 		)
 
 		self.max_steps_without_food = 1000
@@ -162,17 +160,14 @@ class SnakeEnv(gym.Env):
 		return observation, reward, bool(done), info
 
 	def _get_observation(self):
-		"""Create an observation with normalized neck-to-tail body values."""
+		"""Create the ``(width, height, 3)`` binary entity-channel array."""
 		observation = np.zeros(
-			(self.grid_width, self.grid_height, 3), dtype=np.float32
+			(self.grid_width, self.grid_height, 3), dtype=np.uint8
 		)
 		head_x, head_y = self.snake[0]
 		observation[head_x, head_y, 0] = 1
-		body_segment_count = len(self.snake) - 1
-		for segment_index, (body_x, body_y) in enumerate(self.snake[1:], start=1):
-			observation[body_x, body_y, 1] = (
-				body_segment_count - segment_index + 1
-			) / body_segment_count
+		for body_x, body_y in self.snake[1:]:
+			observation[body_x, body_y, 1] = 1
 		if self.food is not None:
 			food_x, food_y = self.food
 			observation[food_x, food_y, 2] = 1

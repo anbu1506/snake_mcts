@@ -8,7 +8,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from snake import OBSERVATION_ENCODING, SnakeEnv
+from snake import SnakeEnv
 
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -21,7 +21,7 @@ GAE_LAMBDA = 0.95
 ENTROPY_COEF = 0.03
 MAX_GRAD_NORM = 0.5
 CLIP_COEF = 0.2
-FRAME_STACK_SIZE = 4
+FRAME_STACK_SIZE = 1
 GRID_SIZE = (20, 20)
 CHECKPOINT_PATH = Path("snake_ppo.pth")
 
@@ -267,7 +267,6 @@ def train(total_updates=1000, batch_size=BATCH_SIZE):
                         "optimizer_state_dict": optimizer.state_dict(),
                         "grid_size": GRID_SIZE,
                         "frame_stack_size": FRAME_STACK_SIZE,
-                        "observation_encoding": OBSERVATION_ENCODING,
                     },
                     CHECKPOINT_PATH,
                 )

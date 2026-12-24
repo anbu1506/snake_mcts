@@ -34,10 +34,9 @@ CHANNEL_COLORS = (
 
 def observation_surface(observation, channels):
     """Convert selected observation channels to an RGB pygame surface."""
-    rgb = np.zeros((*observation.shape[:2], 3), dtype=np.float32)
+    rgb = np.zeros((*observation.shape[:2], 3), dtype=np.uint8)
     for channel in channels:
         rgb += observation[:, :, channel, None] * CHANNEL_COLORS[channel]
-    rgb = np.clip(rgb, 0, 255).astype(np.uint8)
     return pygame.surfarray.make_surface(rgb)
 
 
@@ -137,7 +136,7 @@ def main():
             screen,
             panel_font,
             observation,
-            "Body channel (1): neck bright → tail dim",
+            "Body channel (1)",
             (1,),
             right_x,
             top_y,
@@ -147,7 +146,7 @@ def main():
             screen,
             panel_font,
             observation,
-            "Combined: head red / body gradient / food blue",
+            "Combined: head red / body green / food blue",
             (0, 1, 2),
             right_x,
             bottom_y,
