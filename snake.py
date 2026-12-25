@@ -63,7 +63,7 @@ class SnakeEnv(gym.Env):
 			dtype=np.float32,
 		)
 
-		self.max_steps_without_food = 200
+		self.max_steps_without_food = 1000  # Will be scaled per episode
 		self.steps_since_food = 0
 		self._rng = random.Random()
 		self._pygame_inited = False
@@ -89,6 +89,7 @@ class SnakeEnv(gym.Env):
 		self.score = 0
 		self.done = False
 		self.steps_since_food = 0
+		self.max_steps_without_food = 200 + 2 * len(self.snake)
 		self._spawn_food()
 		return self._get_observation(), {}
 
@@ -117,7 +118,7 @@ class SnakeEnv(gym.Env):
 		if not self.action_space.contains(action):
 			raise ValueError(f"Invalid action: {action}")
 		if self.done:
-			return self._format_step(self._get_observation(), 0.0, True, {})
+			return self._format_step(self._get_observation(), 0.0, True, {}, truncated=False)
 
 		directions = ((0, -1), (0, 1), (-1, 0), (1, 0))
 		desired = directions[action]
@@ -131,38 +132,39 @@ class SnakeEnv(gym.Env):
 		reward = 0.0
 		if not (0 <= new_head[0] < self.grid_width and 0 <= new_head[1] < self.grid_height):
 			self.done = True
-			reward -= 2.0
-			return self._format_step(self._get_observation(), reward, True, {})
-		if new_head in self.snake:
-			self.done = True
-			reward -= 2.0
-			return self._format_step(self._get_observation(), reward, True, {})
-
+			reward -= 1.0
+			return self._format_step(self._get_observation(), reward, True, {}, truncated=False)
+		
 		self.snake.insert(0, new_head)
 		self.steps_since_food += 1
+		
 		if new_head == self.food:
-			reward += 10.0
+			reward += 1.0
 			self.score += 1
 			self.steps_since_food = 0
 			self._spawn_food()
 			if self.food is None:
 				self.done = True
 		else:
-			self.snake.pop()
+			tail = self.snake.pop()
+			# Check collision against body (without tail, to allow tail-chasing)
+			if new_head in self.snake[1:]:
+				self.done = True
+				reward -= 1.0
+				return self._format_step(self._get_observation(), reward, True, {}, truncated=False)
 
 		if self.steps_since_food > self.max_steps_without_food:
-			self.done = True
-			reward -= 5.0
+			# Timeout: truncated, not terminated
+			return self._format_step(self._get_observation(), 0.0, False, {}, truncated=True)
 
 		return self._format_step(
-			self._get_observation(), float(reward), bool(self.done), {}
+			self._get_observation(), float(reward), bool(self.done), {}, truncated=False
 		)
 
-	@staticmethod
-	def _format_step(observation, reward, done, info):
+	def _format_step(self, observation, reward, terminated, info, truncated=False):
 		if GYM_LIB == "gymnasium":
-			return observation, reward, bool(done), False, info
-		return observation, reward, bool(done), info
+			return observation, reward, bool(terminated), bool(truncated), info
+		return observation, reward, bool(terminated) or bool(truncated), info
 
 	def _get_observation(self):
 		"""Create an observation with normalized neck-to-tail body values."""

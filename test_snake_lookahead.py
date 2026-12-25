@@ -80,6 +80,8 @@ def legal_first_actions(env):
 def score_first_action(agent, current_env, first_action, horizon, gamma, mode, rng):
     """Roll out one root action with the selected policy mode and critic bootstrap."""
     simulated_env = copy.deepcopy(current_env)
+    sim_seed = int(rng.integers(0, 2**32, dtype=np.uint64))
+    simulated_env.env.seed(sim_seed)
     observation, reward, done, _ = simulated_env.step(first_action)
     total_return = float(reward)
     discount = gamma
